@@ -266,6 +266,71 @@ h1,h2,h3,h4,p{margin:0;}
 .mic-notice{margin:0 0 9px; padding:10px 12px; border-radius:12px; background:rgba(255,209,102,.13); border:1.5px solid rgba(255,209,102,.6); color:#ffe9b8; font-size:14px; font-weight:700; line-height:1.5;}
 .mic-notice.blocked{background:rgba(232,93,117,.16); border-color:rgba(232,93,117,.7); color:#ffd9e0;}
 @media (prefers-reduced-motion: reduce){ .mic-btn.listening{animation:none;} .mic-bars i{animation:none; height:14px;} .mic-dot{animation:none;} }
+/* ---- 영상통화형 AI 튜터 스테이지 ---- */
+.call-stage{margin:10px 0 10px;}
+.call-head{display:flex; flex-direction:column; gap:7px; margin:0 2px 8px;}
+.call-who{display:flex; align-items:center; gap:7px; min-width:0; flex-wrap:wrap;}
+.call-dot{width:9px; height:9px; border-radius:50%; background:#6ff0c0; box-shadow:0 0 0 4px rgba(111,240,192,.2); flex:none; animation:ccDot 1.4s ease-in-out infinite;}
+.call-stage[data-state="speaking"] .call-dot{background:#ffd166; box-shadow:0 0 0 4px rgba(255,209,102,.24);}
+.call-stage[data-state="listening"] .call-dot{background:#6ff0c0; box-shadow:0 0 0 4px rgba(111,240,192,.32);}
+.call-stage[data-state="pass"] .call-dot{background:#ff9db4; box-shadow:0 0 0 4px rgba(255,157,180,.32);}
+.call-name{font-family:'Jua','Pretendard',sans-serif; font-weight:400; font-size:21px; line-height:1.2; color:var(--cream);}
+.call-role{font-size:12.5px; font-weight:700; color:var(--muted); white-space:nowrap;}
+.call-pick{display:flex; gap:4px; background:rgba(0,0,0,.26); border:1px solid var(--line); border-radius:999px; padding:3px;}
+.cpick{flex:1; min-height:42px; padding:5px 6px; border-radius:999px; font-size:13px; font-weight:800; color:var(--muted); white-space:nowrap; line-height:1.2; transition:transform .1s ease;}
+.cpick[aria-pressed="true"]{background:linear-gradient(135deg,#ffd166,#f2b84b); color:var(--ink); box-shadow:0 2px 10px rgba(255,209,102,.3);}
+.cpick:active{transform:scale(.96);}
+.call-frame{--ring:#ffd166; --cbord:rgba(255,209,102,.5); position:relative; width:100%; max-width:360px; margin:0 auto; aspect-ratio:3/4; border-radius:26px; overflow:hidden; background:#2a1d30; border:2px solid var(--cbord); box-shadow:0 14px 40px rgba(0,0,0,.45); transition:border-color .25s ease, box-shadow .25s ease;}
+.call-stage[data-state="speaking"] .call-frame{--cbord:#ffd166; box-shadow:0 0 0 3px rgba(255,209,102,.26), 0 0 34px rgba(232,93,117,.5), 0 14px 40px rgba(0,0,0,.45); animation:ccGlow 1.1s ease-in-out infinite alternate;}
+.call-stage[data-state="listening"] .call-frame{--ring:#6ff0c0; --cbord:#6ff0c0; box-shadow:0 0 0 3px rgba(111,240,192,.3), 0 0 34px rgba(111,240,192,.4), 0 14px 40px rgba(0,0,0,.45); animation:ccGlow 1.3s ease-in-out infinite alternate;}
+.call-stage[data-state="pass"] .call-frame{--cbord:#ff9db4; box-shadow:0 0 0 3px rgba(255,209,102,.34), 0 0 36px rgba(255,157,180,.55), 0 14px 40px rgba(0,0,0,.45);}
+.call-img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 30%; transform-origin:50% 42%; animation:ccBreath 4.6s ease-in-out infinite; will-change:transform;}
+.call-stage[data-state="speaking"] .call-img{animation:ccTalk .46s ease-in-out infinite;}
+.call-stage[data-state="listening"] .call-img{animation:ccListen 2.2s ease-in-out infinite;}
+.call-stage[data-state="pass"] .call-img{animation:ccCheer .8s ease-in-out infinite alternate;}
+.call-shade{position:absolute; inset:0; pointer-events:none; background:linear-gradient(to bottom, rgba(12,7,16,.34) 0%, rgba(12,7,16,0) 22%, rgba(12,7,16,0) 50%, rgba(12,7,16,.7) 80%, rgba(12,7,16,.92) 100%);}
+.call-voice{position:absolute; left:50%; top:44%; width:54%; aspect-ratio:1/1; border-radius:50%; background:radial-gradient(circle, rgba(255,227,110,.42) 0%, rgba(255,157,180,.26) 44%, rgba(255,157,180,0) 72%); opacity:0; pointer-events:none; mix-blend-mode:screen; transform:translate(-50%,-50%);}
+.call-stage[data-state="speaking"] .call-voice{animation:ccVoice .34s ease-in-out infinite alternate;}
+.call-rings{position:absolute; left:50%; top:40%; width:66%; aspect-ratio:1/1; transform:translate(-50%,-50%); pointer-events:none;}
+.call-rings i{position:absolute; inset:0; border-radius:50%; border:2.5px solid var(--ring); box-shadow:0 0 16px var(--ring); opacity:0;}
+.call-stage[data-state="speaking"] .call-rings i{animation:ccRing 1.6s ease-out infinite;}
+.call-stage[data-state="listening"] .call-rings i{animation:ccRing 1.9s ease-out infinite;}
+.call-stage[data-state="speaking"] .call-rings i:nth-child(2), .call-stage[data-state="listening"] .call-rings i:nth-child(2){animation-delay:.5s;}
+.call-stage[data-state="speaking"] .call-rings i:nth-child(3), .call-stage[data-state="listening"] .call-rings i:nth-child(3){animation-delay:1s;}
+.call-badge{position:absolute; left:11px; top:11px; display:inline-flex; align-items:center; gap:5px; max-width:calc(100% - 22px); padding:5px 12px; border-radius:999px; font-size:13.5px; font-weight:800; line-height:1.35; color:#fff6e4; background:rgba(18,10,24,.62); border:1.5px solid rgba(255,255,255,.2); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);}
+.call-stage[data-state="speaking"] .call-badge{background:linear-gradient(135deg, rgba(232,93,117,.94), rgba(255,209,102,.94)); border-color:rgba(255,255,255,.55); color:#2a1218; animation:ccBadge 1s ease-in-out infinite alternate;}
+.call-stage[data-state="listening"] .call-badge{background:linear-gradient(135deg, rgba(24,104,82,.95), rgba(111,240,192,.94)); border-color:rgba(255,255,255,.6); color:#0c2a20; animation:ccBadge 1.3s ease-in-out infinite alternate;}
+.call-stage[data-state="pass"] .call-badge{background:linear-gradient(135deg,#e85d75,#ffd166); border-color:#fff3d0; color:#2a1218;}
+.call-sparkle{position:absolute; inset:0; display:none; pointer-events:none; overflow:hidden;}
+.call-stage[data-state="pass"] .call-sparkle{display:block;}
+.cs-heart, .call-sparkle i{position:absolute; font-style:normal; line-height:1; filter:drop-shadow(0 4px 12px rgba(255,157,180,.6));}
+.cs-heart{left:50%; top:14%; transform:translateX(-50%); font-size:56px; animation:ccHeart .82s ease-in-out infinite alternate;}
+.call-sparkle i:nth-child(2){left:10%; top:12%; font-size:26px; animation:ccTwinkle 1s ease-in-out infinite alternate;}
+.call-sparkle i:nth-child(3){right:12%; top:20%; font-size:30px; animation:ccTwinkle 1.2s ease-in-out .2s infinite alternate;}
+.call-sparkle i:nth-child(4){left:15%; top:34%; font-size:22px; animation:ccTwinkle 1.1s ease-in-out .35s infinite alternate;}
+.call-sparkle i:nth-child(5){right:15%; top:40%; font-size:24px; animation:ccTwinkle .95s ease-in-out .15s infinite alternate;}
+.call-caption{position:absolute; left:0; right:0; bottom:0; padding:30px 12px 12px; text-align:center; pointer-events:none;}
+.cc-en{margin:0; font-weight:900; font-size:clamp(20px, 6.2vw, 27px); line-height:1.26; letter-spacing:-.1px; color:#ffe14d; -webkit-text-stroke:3px #fff8e1; paint-order:stroke fill; text-shadow:0 3px 0 #1a0c14, 2px 3px 0 #1a0c14, -2px 3px 0 #1a0c14, 0 0 12px rgba(0,0,0,.7); overflow-wrap:anywhere;}
+.cc-en .cw{display:inline-block; transition:transform .1s ease, color .12s ease;}
+.cc-en .cw.on{color:#fff; transform:translateY(-2px) scale(1.06);}
+.cc-en.veiled{filter:blur(8px); opacity:.34;}
+.cc-veil{margin:4px 0 0; font-size:13px; font-weight:700; color:#ffe9c9; text-shadow:0 1px 4px rgba(0,0,0,.85);}
+.cc-ko{display:inline-block; margin:7px 0 0; padding:5px 12px; border-radius:12px; background:rgba(14,8,20,.58); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); color:#fff3df; font-size:14.5px; font-weight:700; line-height:1.4; max-width:100%; overflow-wrap:anywhere;}
+.cc-ko .ckw{display:inline-block; padding:0 1px; border-radius:5px; transition:background .12s ease, color .12s ease;}
+.cc-ko .ckw.on{background:var(--gold); color:var(--ink);}
+.cc-ko.cc-ko-on{background:rgba(255,209,102,.26); color:#fff8ea;}
+@keyframes ccBreath{0%,100%{transform:scale(1) translateY(0)} 50%{transform:scale(1.028) translateY(-.6%)}}
+@keyframes ccTalk{0%,100%{transform:scale(1.03) translateY(0) rotate(0deg)} 25%{transform:scale(1.04) translateY(-.5%) rotate(.35deg)} 50%{transform:scale(1.025) translateY(.25%) rotate(-.3deg)} 75%{transform:scale(1.045) translateY(-.35%) rotate(.25deg)}}
+@keyframes ccListen{0%,100%{transform:scale(1.01)} 50%{transform:scale(1.03) translateY(-.4%)}}
+@keyframes ccCheer{from{transform:scale(1.02)} to{transform:scale(1.05) translateY(-.8%)}}
+@keyframes ccVoice{from{opacity:.12; transform:translate(-50%,-50%) scale(.92)} to{opacity:.75; transform:translate(-50%,-50%) scale(1.12)}}
+@keyframes ccRing{0%{opacity:.85; transform:scale(.72)} 100%{opacity:0; transform:scale(1.42)}}
+@keyframes ccGlow{from{filter:brightness(1)} to{filter:brightness(1.1)}}
+@keyframes ccBadge{from{filter:brightness(1)} to{filter:brightness(1.16)}}
+@keyframes ccDot{0%,100%{opacity:1} 50%{opacity:.35}}
+@keyframes ccHeart{from{transform:translateX(-50%) scale(.9) rotate(-6deg)} to{transform:translateX(-50%) scale(1.18) rotate(6deg)}}
+@keyframes ccTwinkle{from{opacity:.35; transform:scale(.8) rotate(-8deg)} to{opacity:1; transform:scale(1.2) rotate(10deg)}}
+@media (prefers-reduced-motion: reduce){.call-img, .call-voice, .call-rings i, .call-badge, .call-frame, .call-dot, .cs-heart, .call-sparkle i{animation:none !important} .call-voice{opacity:.35} }
 </style>
 </head>
 <body>
@@ -510,6 +575,9 @@ micFinal: {},
 micNotice: {},
 recTimer: null,
 celebrate: null,
+tutorSex: 'auto',
+stageFocus: null,
+stagePass: null,
 playing: null,
 played: {},
 ttsNotes: {},
@@ -579,12 +647,13 @@ state.showKo = o.ko !== false;
 state.showPron = o.pron !== false;
 state.withKo = o.withKo !== false;
 state.speed = (o.speed === 0.75) ? 0.75 : 1;
+state.tutorSex = (o.tutorSex === 'f' || o.tutorSex === 'm') ? o.tutorSex : 'auto';
 }
 } catch (e) {}
 }
 function saveUI() {
 try {
-window.sessionStorage.setItem('love_en_ui', JSON.stringify({ ko: state.showKo, pron: state.showPron, withKo: state.withKo, speed: state.speed }));
+window.sessionStorage.setItem('love_en_ui', JSON.stringify({ ko: state.showKo, pron: state.showPron, withKo: state.withKo, speed: state.speed, tutorSex: state.tutorSex }));
 } catch (e) {}
 }
 function loadState() {
@@ -830,6 +899,8 @@ var wasAll = allPassed(ep);
 var wasPass = !!p.pass;
 var r = gradeAnswer(t.en, typed);
 var ok = r.score >= PASS_SCORE;
+state.stageFocus = id;
+state.stagePass = ok ? id : null;
 state.gradeMsg[id] = { ok: ok, score: r.score, E: r.E, eMask: r.eMask, A: r.A, aMask: r.aMask, kept: wasPass && !ok };
 if (ok) {
 p.pass = true;
@@ -906,6 +977,8 @@ function startMic(ep, idx) {
 var id = tid(ep, idx);
 if (state.micListening === id) { micStop(); return; }
 micCancel();
+state.stageFocus = id;
+state.stagePass = null;
 delete state.micNotice[id];
 state.micInterim[id] = '';
 state.micFinal[id] = '';
@@ -1117,6 +1190,11 @@ while ((m = re.exec(text))) arr.push({ start: m.index, end: m.index + m[0].lengt
 return arr;
 }
 function setActiveWord(id, i) {
+var ccw = document.querySelectorAll('.call-caption .cw');
+for (var cw = 0; cw < ccw.length; cw++) {
+if (cw === i) ccw[cw].classList.add('on');
+else ccw[cw].classList.remove('on');
+}
 var line = document.querySelector('.en-line[data-tid="' + id + '"]');
 if (!line) return;
 var spans = line.querySelectorAll('.w');
@@ -1126,10 +1204,17 @@ else spans[k].classList.remove('on');
 }
 }
 function clearActiveWords() {
+var ccwOff = document.querySelectorAll('.call-caption .cw.on');
+for (var cwo = 0; cwo < ccwOff.length; cwo++) ccwOff[cwo].classList.remove('on');
 var on = document.querySelectorAll('.w.on');
 for (var k = 0; k < on.length; k++) on[k].classList.remove('on');
 }
 function setActiveKoWord(id, i) {
+var cck = document.querySelectorAll('.call-caption .ckw');
+for (var ck = 0; ck < cck.length; ck++) {
+if (ck === i) cck[ck].classList.add('on');
+else cck[ck].classList.remove('on');
+}
 var line = document.querySelector('.ko-line[data-ko="' + id + '"]');
 if (!line) return;
 var spans = line.querySelectorAll('.kw');
@@ -1139,6 +1224,8 @@ else spans[k].classList.remove('on');
 }
 }
 function clearActiveKoWords() {
+var cckOff = document.querySelectorAll('.call-caption .ckw.on');
+for (var cko = 0; cko < cckOff.length; cko++) cckOff[cko].classList.remove('on');
 var on = document.querySelectorAll('.kw.on');
 for (var k = 0; k < on.length; k++) on[k].classList.remove('on');
 }
@@ -1537,6 +1624,8 @@ function startPlay(ep, idx) {
 stopSpeech();
 var turn = getTurn(ep, idx);
 var id = tid(ep, idx);
+state.stageFocus = id;
+state.stagePass = null;
 state.playing = { tid: id, ep: ep, idx: idx, phase: 'en', wordIdx: -1, mode: 'none', interval: null, watchdog: null, hardCap: null, startWatch: null, utter: null, audio: null, audioStarted: false, duration: 0, wordCum: [], wordTotal: 1, wordCount: 0, koWait: null, koInterval: null, koHardCap: null, koStartWatch: null, koTimerEnd: null, koWordIdx: -1, koCum: [], koTotal: 1, koCount: 0, koTimes: [], koTotalMs: 1, koStartAt: 0 };
 render();
 if (turn.custom) {
@@ -1784,6 +1873,79 @@ return '' +
 '</div>' +
 '</div>';
 }
+var TUTOR_IMG = { f: 'assets/tutor_female.webp', m: 'assets/tutor_male.webp' };
+function partnerSexKey() { return state.gender === 'male' ? 'f' : 'm'; }
+function tutorNameFor(sex) {
+if (sex === partnerSexKey()) return getPartner().name;
+return sex === 'f' ? 'Chloe' : 'Daniel';
+}
+function stageTurnId() {
+if (state.playing && state.playing.ep === state.ep) return state.playing.tid;
+if (state.micListening) return state.micListening;
+var cand = state.stageFocus || state.focusGrade;
+if (cand) {
+var cp = String(cand).split('-');
+if (parseInt(cp[0], 10) === state.ep) return cand;
+}
+var fu = firstUnpassed(state.ep);
+return tid(state.ep, fu >= 0 ? fu : 0);
+}
+function stageInfo() {
+var id = stageTurnId();
+var idx = parseInt(String(id).split('-')[1], 10);
+if (isNaN(idx) || idx < 0 || idx >= EPISODES[state.ep].turns.length) { idx = 0; id = tid(state.ep, 0); }
+var t = getTurn(state.ep, idx);
+var p = getProgress(id);
+var sex = (state.tutorSex === 'f' || state.tutorSex === 'm') ? state.tutorSex : turnSex(t);
+var st = 'idle';
+if (state.playing && state.playing.tid === id) st = 'speaking';
+else if (state.micListening === id) st = 'listening';
+else if (state.stagePass === id) st = 'pass';
+var veiled = !!(state.recallOpen[id] && !p.recall && !state.recallRevealed[id]);
+return { id: id, idx: idx, turn: t, sex: sex, state: st, veiled: veiled };
+}
+function ccWordsHTML(text, cls, attr) {
+var ws = splitWords(text || '');
+var out = [];
+for (var i = 0; i < ws.length; i++) out.push('<span class="' + cls + '" ' + attr + '="' + i + '">' + esc(ws[i]) + '</span>');
+return out.join(' ');
+}
+function callStageHTML() {
+var info = stageInfo();
+var t = info.turn;
+var sex = info.sex;
+var st = info.state;
+var name = tutorNameFor(sex);
+var role = sex === 'f' ? '여자 튜터' : '남자 튜터';
+var badge = st === 'speaking' ? '🔊 말하는 중…' : (st === 'listening' ? '🎙️ 듣고 있어요…' : (st === 'pass' ? '💖 완벽해요! PASS' : '🟢 통화 연결됨'));
+var playingThis = !!(state.playing && state.playing.tid === info.id);
+var koOn = !!(playingThis && state.playing.phase === 'ko');
+var koShow = !!(t.ko && (state.showKo || koOn));
+return '' +
+'<section class="call-stage" id="callStage" data-state="' + st + '" data-sex="' + sex + '" aria-label="AI 튜터 영상통화">' +
+'<div class="call-head">' +
+'<div class="call-who"><span class="call-dot" aria-hidden="true"></span><b class="call-name">' + esc(name) + '</b><span class="call-role">' + role + ' · AI</span></div>' +
+'<div class="call-pick" role="group" aria-label="튜터 선택">' +
+'<button type="button" class="cpick" data-act="tutor-sex" data-sex="f" aria-pressed="' + (state.tutorSex === 'f') + '">👩 여자 튜터</button>' +
+'<button type="button" class="cpick" data-act="tutor-sex" data-sex="m" aria-pressed="' + (state.tutorSex === 'm') + '">👨 남자 튜터</button>' +
+'<button type="button" class="cpick" data-act="tutor-sex" data-sex="auto" aria-pressed="' + (state.tutorSex === 'auto') + '">🔄 자동</button>' +
+'</div>' +
+'</div>' +
+'<div class="call-frame">' +
+'<img class="call-img" src="' + TUTOR_IMG[sex] + '" alt="' + esc(role + ' ' + name) + '" width="640" height="800" decoding="async">' +
+'<div class="call-shade" aria-hidden="true"></div>' +
+'<div class="call-voice" aria-hidden="true"></div>' +
+'<div class="call-rings" aria-hidden="true"><i></i><i></i><i></i></div>' +
+'<div class="call-sparkle" aria-hidden="true"><span class="cs-heart">💖</span><i>✨</i><i>💫</i><i>✨</i><i>💖</i></div>' +
+'<span class="call-badge">' + badge + '</span>' +
+'<div class="call-caption">' +
+'<p class="cc-en' + (info.veiled ? ' veiled' : '') + '">' + ccWordsHTML(t.en, 'cw', 'data-cw') + '</p>' +
+(info.veiled ? '<p class="cc-veil">🙈 정답 보기 전까지 영어 문장은 가려져 있어요</p>' : '') +
+(koShow ? '<p class="cc-ko' + (koOn ? ' cc-ko-on' : '') + '">' + ccWordsHTML(t.ko, 'ckw', 'data-ckw') + '</p>' : '') +
+'</div>' +
+'</div>' +
+'</section>';
+}
 function turnHTML(ep, idx) {
 var t = getTurn(ep, idx);
 var id = t.tid;
@@ -1938,6 +2100,7 @@ return '' +
 '<div class="eh-sub">' + E.emoji + ' ' + esc(E.sub) + ' · ' + esc(p.name) + '와 대화</div>' +
 '</div>' +
 '</header>' +
+callStageHTML() +
 '<p class="mic-note">' + MIC_NOTE + '</p>' +
 '<div class="prog-card">' +
 '<div class="prog-row">' +
@@ -1999,6 +2162,7 @@ if (state.playing && state.playing.phase === 'ko' && state.playing.koWordIdx >= 
 }
 function resetEditing() {
 state.editing = null; state.editDraft = null; state.editErr = ''; state.resetArmed = null;
+state.stageFocus = null; state.stagePass = null;
 state.nameEditing = false; state.nameDraft = ''; state.nameErr = '';
 state.recallOpen = {}; state.recallRevealed = {};
 state.quizOpen = {}; state.quizWrong = {}; state.quizMsg = {};
@@ -2130,6 +2294,14 @@ case 'toggle-ko-audio': {
 state.withKo = !state.withKo;
 saveUI();
 if (state.playing) stopSpeech();
+render();
+return;
+}
+case 'tutor-sex': {
+var tsx = el.getAttribute('data-sex');
+if (tsx !== 'f' && tsx !== 'm' && tsx !== 'auto') return;
+state.tutorSex = tsx;
+saveUI();
 render();
 return;
 }

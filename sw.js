@@ -1,6 +1,6 @@
 /* 설레는 연애 영어 PWA — 오프라인 캐시 서비스 워커 (shell + 72 MP3 precache) */
 'use strict';
-var CACHE_NAME = 'love-english-pwa-v1';
+var CACHE_NAME = 'love-english-pwa-v2';
 var PRECACHE = [
   './',
   './index.html',
@@ -8,6 +8,8 @@ var PRECACHE = [
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
+  './assets/tutor_female.webp',
+  './assets/tutor_male.webp',
   './audio/en_ko_f_0_0.mp3',
   './audio/en_ko_f_0_1.mp3',
   './audio/en_ko_f_0_2.mp3',
