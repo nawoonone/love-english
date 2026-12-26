@@ -1,6 +1,8 @@
 /* 설레는 연애 영어 PWA — 오프라인 캐시 서비스 워커 (shell + 72 MP3 precache) */
 'use strict';
-var CACHE_NAME = 'love-english-pwa-v2';
+/* v3: 튜터 립싱크/대기 MP4(assets/video/*.mp4, 약 3.2MB)는 프리캐시하지 않고
+   런타임 캐시(200 응답) / 네트워크 스트리밍(Range 206은 그대로 통과)으로 처리해 초기 로딩을 가볍게 유지한다. */
+var CACHE_NAME = 'love-english-pwa-v3';
 var PRECACHE = [
   './',
   './index.html',

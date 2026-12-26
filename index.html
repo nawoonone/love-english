@@ -288,6 +288,10 @@ h1,h2,h3,h4,p{margin:0;}
 .call-stage[data-state="speaking"] .call-img{animation:ccTalk .46s ease-in-out infinite;}
 .call-stage[data-state="listening"] .call-img{animation:ccListen 2.2s ease-in-out infinite;}
 .call-stage[data-state="pass"] .call-img{animation:ccCheer .8s ease-in-out infinite alternate;}
+.call-vslot{position:absolute; inset:0; pointer-events:none;}
+.call-video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 30%; opacity:0; transition:opacity .3s ease;}
+.call-video.on{opacity:1;}
+.call-stage[data-video="1"] .call-img{animation:none;}
 .call-shade{position:absolute; inset:0; pointer-events:none; background:linear-gradient(to bottom, rgba(12,7,16,.34) 0%, rgba(12,7,16,0) 22%, rgba(12,7,16,0) 50%, rgba(12,7,16,.7) 80%, rgba(12,7,16,.92) 100%);}
 .call-voice{position:absolute; left:50%; top:44%; width:54%; aspect-ratio:1/1; border-radius:50%; background:radial-gradient(circle, rgba(255,227,110,.42) 0%, rgba(255,157,180,.26) 44%, rgba(255,157,180,0) 72%); opacity:0; pointer-events:none; mix-blend-mode:screen; transform:translate(-50%,-50%);}
 .call-stage[data-state="speaking"] .call-voice{animation:ccVoice .34s ease-in-out infinite alternate;}
@@ -1530,6 +1534,7 @@ if (p.interval) { clearInterval(p.interval); p.interval = null; }
 if (p.watchdog) { clearTimeout(p.watchdog); p.watchdog = null; }
 if (p.hardCap) { clearTimeout(p.hardCap); p.hardCap = null; }
 if (p.startWatch) { clearTimeout(p.startWatch); p.startWatch = null; }
+if (p.mode === 'video' && stageVideo) { try { stageVideo.pause(); } catch (e0) {} }
 if (p.audio) {
 try { p.audio.onended = null; p.audio.ontimeupdate = null; p.audio.onerror = null; p.audio.pause(); } catch (e0) {}
 p.audio = null;
@@ -1558,8 +1563,72 @@ p.koWordIdx = 0;
 setupKoWordTimings(p, koText);
 render();
 if (state.playing !== p) return;
+if (p.mode === 'video') { koCombinedStart(turn, id, koText); return; }
 if (speech.supported) { koSpeechStart(turn, id, koText); return; }
 koTimerStart(turn, id, koText);
+}
+function koCombinedStart(turn, id, koText) {
+var p = state.playing;
+if (!p || p.tid !== id) return;
+var split = KO_SPLIT[audioKeyFor(turn)];
+var a = null;
+try { a = split ? document.createElement('audio') : null; } catch (e0) { a = null; }
+if (!a || typeof a.play !== 'function') {
+if (speech.supported) koSpeechStart(turn, id, koText); else koTimerStart(turn, id, koText);
+return;
+}
+p.audio = a;
+var koStart = split[0] + KO_GAP_MS / 1000;
+var koD = Math.max(0.1, split[1] - koStart);
+var started = false, settled = false;
+var bail = function () {
+if (settled) return;
+settled = true;
+if (p.koStartWatch) { clearTimeout(p.koStartWatch); p.koStartWatch = null; }
+if (p.koHardCap) { clearTimeout(p.koHardCap); p.koHardCap = null; }
+if (state.playing !== p) return;
+try { a.onended = null; a.ontimeupdate = null; a.onerror = null; a.onplaying = null; a.onloadedmetadata = null; a.pause(); } catch (e1) {}
+p.audio = null;
+if (speech.supported) koSpeechStart(turn, id, koText); else koTimerStart(turn, id, koText);
+};
+a.onloadedmetadata = function () {
+try { a.playbackRate = state.speed; a.currentTime = koStart; } catch (e2) {}
+};
+a.onplaying = function () {
+started = true;
+if (p.koStartWatch) { clearTimeout(p.koStartWatch); p.koStartWatch = null; }
+};
+a.ontimeupdate = function () {
+if (state.playing !== p || p.phase !== 'ko' || settled) return;
+started = true;
+if (p.koStartWatch) { clearTimeout(p.koStartWatch); p.koStartWatch = null; }
+var t = a.currentTime || 0;
+var kw = koWordAtFraction(p, (t - koStart) / koD);
+if (kw >= 0 && kw !== p.koWordIdx) { p.koWordIdx = kw; setActiveKoWord(id, kw); }
+};
+a.onended = function () {
+if (state.playing !== p || settled) return;
+settled = true;
+if (p.koHardCap) { clearTimeout(p.koHardCap); p.koHardCap = null; }
+p.audio = null;
+finishPlay(id);
+};
+a.onerror = bail;
+try { a.preload = 'auto'; } catch (e3) {}
+try { a.playsInline = true; if (a.setAttribute) a.setAttribute('playsinline', ''); } catch (e4) {}
+try { a.src = combinedSrcFor(turn); } catch (e5) { bail(); return; }
+try { a.currentTime = koStart; a.playbackRate = state.speed; } catch (e6) {}
+p.koStartWatch = setTimeout(function () {
+if (state.playing === p && p.phase === 'ko' && !started) bail();
+}, 4000);
+if (p.koHardCap) clearTimeout(p.koHardCap);
+p.koHardCap = setTimeout(function () {
+if (state.playing === p && p.phase === 'ko') finishPlay(id);
+}, Math.max(6000, (koD * 1000 / state.speed) * 1.6 + 5000));
+try {
+var pr = a.play();
+if (pr && typeof pr.catch === 'function') pr.catch(bail);
+} catch (e7) { bail(); }
 }
 function koTimerStart(turn, id, koText) {
 var p = state.playing;
@@ -1631,6 +1700,8 @@ render();
 if (turn.custom) {
 if (speech.supported) speechModeStart(turn, id);
 else { timerModeStart(id, turn.en, state.speed); showCustomNote(id); }
+} else if (ep === 0 && EP1_VIDEO[idx] && getStageVideo()) {
+videoModeStart(turn, id);
 } else {
 audioModeStart(turn, id);
 }
@@ -1874,6 +1945,9 @@ return '' +
 '</div>';
 }
 var TUTOR_IMG = { f: 'assets/tutor_female.webp', m: 'assets/tutor_male.webp' };
+var TUTOR_IDLE = { f: 'assets/video/tutor_female_idle.mp4', m: 'assets/video/tutor_male_idle.mp4' };
+var EP1_VIDEO = ['assets/video/ep1_t0.mp4', 'assets/video/ep1_t1.mp4', 'assets/video/ep1_t2.mp4', 'assets/video/ep1_t3.mp4', 'assets/video/ep1_t4.mp4', 'assets/video/ep1_t5.mp4'];
+var EP1_VIDEO_SEX = ['f', 'm', 'f', 'm', 'f', 'm'];
 function partnerSexKey() { return state.gender === 'male' ? 'f' : 'm'; }
 function tutorNameFor(sex) {
 if (sex === partnerSexKey()) return getPartner().name;
@@ -1897,6 +1971,7 @@ if (isNaN(idx) || idx < 0 || idx >= EPISODES[state.ep].turns.length) { idx = 0; 
 var t = getTurn(state.ep, idx);
 var p = getProgress(id);
 var sex = (state.tutorSex === 'f' || state.tutorSex === 'm') ? state.tutorSex : turnSex(t);
+if (state.playing && state.playing.tid === id && state.playing.mode === 'video' && EP1_VIDEO[idx]) sex = EP1_VIDEO_SEX[idx];
 var st = 'idle';
 if (state.playing && state.playing.tid === id) st = 'speaking';
 else if (state.micListening === id) st = 'listening';
@@ -1910,6 +1985,130 @@ var out = [];
 for (var i = 0; i < ws.length; i++) out.push('<span class="' + cls + '" ' + attr + '="' + i + '">' + esc(ws[i]) + '</span>');
 return out.join(' ');
 }
+var stageVideo = null, stageVideoKey = '';
+function getStageVideo() {
+if (stageVideo) return stageVideo;
+try {
+var v = document.createElement('video');
+if (!v || typeof v.play !== 'function' || typeof v.addEventListener !== 'function') return null;
+v.className = 'call-video';
+v.setAttribute('playsinline', '');
+v.setAttribute('webkit-playsinline', '');
+v.setAttribute('muted', '');
+v.setAttribute('loop', '');
+v.setAttribute('aria-hidden', 'true');
+v.playsInline = true;
+v.loop = true;
+v.muted = true;
+v.preload = 'auto';
+v.addEventListener('playing', function () {
+try { v.classList.add('on'); } catch (e0) {}
+var p = state.playing;
+if (p && p.mode === 'video' && p.phase === 'en') {
+p.videoStarted = true;
+if (p.startWatch) { clearTimeout(p.startWatch); p.startWatch = null; }
+if (p.wordIdx < 0) { p.wordIdx = 0; setActiveWord(p.tid, 0); }
+}
+applyStageVideoAttr();
+});
+v.addEventListener('timeupdate', function () {
+var p = state.playing;
+if (!p || p.mode !== 'video' || p.phase !== 'en') return;
+var d = v.duration;
+if (!d || !isFinite(d) || d <= 0) return;
+var wi = wordAtFraction(p, (v.currentTime || 0) / d);
+if (wi >= 0 && wi !== p.wordIdx) { p.wordIdx = wi; setActiveWord(p.tid, wi); }
+});
+v.addEventListener('ended', function () {
+var p = state.playing;
+if (!p || p.mode !== 'video' || p.phase !== 'en') return;
+englishEnded(getTurn(p.ep, p.idx), p.tid);
+});
+v.addEventListener('error', function () {
+var p = state.playing;
+if (!p || p.mode !== 'video') return;
+videoFallback(p.ep, p.idx, p.tid);
+});
+stageVideo = v;
+} catch (e) { stageVideo = null; }
+return stageVideo;
+}
+function applyStageVideoAttr() {
+var st = document.getElementById('callStage');
+if (!st) return;
+var on = false;
+try { on = !!(stageVideo && stageVideo.classList.contains('on')); } catch (e) {}
+st.setAttribute('data-video', on ? '1' : '0');
+}
+function syncStageVideo() {
+var v = getStageVideo();
+if (!v) return;
+var slot = document.getElementById('callVideoSlot');
+if (state.screen !== 'episode' || !slot) {
+if (stageVideoKey) { stageVideoKey = ''; try { v.pause(); } catch (e0) {} }
+return;
+}
+if (v.parentNode !== slot) { try { slot.appendChild(v); } catch (e1) {} }
+var info = stageInfo();
+var p = state.playing;
+var vid = (p && p.mode === 'video' && p.phase === 'en' && p.tid === info.id) ? (EP1_VIDEO[p.idx] || '') : '';
+var want = vid || TUTOR_IDLE[info.sex] || TUTOR_IDLE.f;
+var key = vid ? ('v:' + p.tid) : ('i:' + info.sex);
+if (stageVideoKey !== key) {
+stageVideoKey = key;
+try { v.pause(); } catch (e2) {}
+v.muted = !vid;
+v.loop = !vid;
+if (vid) { try { v.removeAttribute('loop'); } catch (e3) {} }
+else { try { v.setAttribute('loop', ''); } catch (e4) {} }
+try { v.src = want; } catch (e5) {}
+try { v.currentTime = 0; } catch (e6) {}
+}
+var rate = state.speed;
+if (!vid && p && p.tid === info.id) rate = state.speed * 1.15;
+try { if (v.playbackRate !== rate) v.playbackRate = rate; } catch (e7) {}
+if (v.paused) {
+var startedKey = stageVideoKey;
+var vFail = function () {
+if (stageVideoKey !== startedKey) return;
+if (state.playing && state.playing.mode === 'video') videoFallback(state.playing.ep, state.playing.idx, state.playing.tid);
+};
+try {
+var pr = v.play();
+if (pr && typeof pr.catch === 'function') pr.catch(vFail);
+} catch (e8) { vFail(); }
+}
+applyStageVideoAttr();
+}
+function videoFallback(ep, idx, id) {
+var p = state.playing;
+if (!p || p.tid !== id || p.mode !== 'video') return;
+if (p.startWatch) { clearTimeout(p.startWatch); p.startWatch = null; }
+if (p.hardCap) { clearTimeout(p.hardCap); p.hardCap = null; }
+p.mode = 'none';
+if (stageVideo) { try { stageVideo.muted = true; stageVideo.loop = true; } catch (e0) {} }
+stageVideoKey = '';
+syncStageVideo();
+audioModeStart(getTurn(ep, idx), id);
+}
+function videoModeStart(turn, id) {
+var p = state.playing;
+if (!p || p.tid !== id) return;
+var v = getStageVideo();
+if (!v || p.ep !== 0 || !EP1_VIDEO[p.idx]) { audioModeStart(turn, id); return; }
+p.mode = 'video';
+p.videoStarted = false;
+setupAudioTimings(p, turn.en);
+if (p.startWatch) clearTimeout(p.startWatch);
+p.startWatch = setTimeout(function () {
+if (state.playing === p && p.mode === 'video' && !p.videoStarted) videoFallback(p.ep, p.idx, id);
+}, 3500);
+if (p.hardCap) clearTimeout(p.hardCap);
+p.hardCap = setTimeout(function () {
+if (state.playing === p && p.mode === 'video' && p.phase === 'en') englishEnded(turn, id);
+}, Math.max(6000, estimateMs(turn.en, state.speed) * 2 + 6000));
+syncStageVideo();
+}
 function callStageHTML() {
 var info = stageInfo();
 var t = info.turn;
@@ -1922,7 +2121,7 @@ var playingThis = !!(state.playing && state.playing.tid === info.id);
 var koOn = !!(playingThis && state.playing.phase === 'ko');
 var koShow = !!(t.ko && (state.showKo || koOn));
 return '' +
-'<section class="call-stage" id="callStage" data-state="' + st + '" data-sex="' + sex + '" aria-label="AI 튜터 영상통화">' +
+'<section class="call-stage" id="callStage" data-state="' + st + '" data-sex="' + sex + '" data-video="0" aria-label="AI 튜터 영상통화">' +
 '<div class="call-head">' +
 '<div class="call-who"><span class="call-dot" aria-hidden="true"></span><b class="call-name">' + esc(name) + '</b><span class="call-role">' + role + ' · AI</span></div>' +
 '<div class="call-pick" role="group" aria-label="튜터 선택">' +
@@ -1933,6 +2132,7 @@ return '' +
 '</div>' +
 '<div class="call-frame">' +
 '<img class="call-img" src="' + TUTOR_IMG[sex] + '" alt="' + esc(role + ' ' + name) + '" width="640" height="800" decoding="async">' +
+'<div class="call-vslot" id="callVideoSlot" aria-hidden="true"></div>' +
 '<div class="call-shade" aria-hidden="true"></div>' +
 '<div class="call-voice" aria-hidden="true"></div>' +
 '<div class="call-rings" aria-hidden="true"><i></i><i></i><i></i></div>' +
@@ -2159,6 +2359,7 @@ if (state.toast) html += '<div class="toast" id="toast" role="status" aria-live=
 root.innerHTML = '<div class="app">' + html + '</div>';
 if (state.playing && state.playing.wordIdx >= 0) setActiveWord(state.playing.tid, state.playing.wordIdx);
 if (state.playing && state.playing.phase === 'ko' && state.playing.koWordIdx >= 0) setActiveKoWord(state.playing.tid, state.playing.koWordIdx);
+syncStageVideo();
 }
 function resetEditing() {
 state.editing = null; state.editDraft = null; state.editErr = ''; state.resetArmed = null;
@@ -2310,6 +2511,7 @@ var sv = parseFloat(el.getAttribute('data-v'));
 state.speed = (sv === 0.75) ? 0.75 : 1;
 saveUI();
 if (state.playing && state.playing.audio) { try { state.playing.audio.playbackRate = state.speed; } catch (e) {} }
+if (stageVideo) { try { stageVideo.playbackRate = state.speed; } catch (e) {} }
 render();
 return;
 }
