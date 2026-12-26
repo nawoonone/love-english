@@ -1,8 +1,10 @@
 /* 설레는 연애 영어 PWA — 오프라인 캐시 서비스 워커 (shell + 72 MP3 precache) */
 'use strict';
-/* v3: 튜터 립싱크/대기 MP4(assets/video/*.mp4, 약 3.2MB)는 프리캐시하지 않고
-   런타임 캐시(200 응답) / 네트워크 스트리밍(Range 206은 그대로 통과)으로 처리해 초기 로딩을 가볍게 유지한다. */
-var CACHE_NAME = 'love-english-pwa-v3';
+/* v4: 구버전(v1/v2/v3) 캐시 강제 교체 + 열린 페이지 자동 새로고침(SW_UPDATED)
+   - navigate 요청은 HTTP 캐시까지 무시(cache: 'no-store')하고 항상 네트워크에서 최신 index.html을 받아 캐시 갱신
+   - MP4(assets/video/*.mp4)는 프리캐시하지 않고 런타임 캐시(200 응답) / Range 스트리밍(206) 그대로 통과 */
+var CACHE_NAME = 'love-english-pwa-v4';
+var SW_VERSION = 'v4';
 var PRECACHE = [
   './',
   './index.html',
@@ -89,18 +91,42 @@ var PRECACHE = [
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      return cache.addAll(PRECACHE);
+      return cache.addAll(PRECACHE).then(function () {
+        /* precache의 index.html이 HTTP 캐시(최대 10분)로 구버전일 수 있으므로 no-store로 한 번 더 갱신 */
+        return fetch('./index.html', { cache: 'no-store' }).then(function (res) {
+          if (res && res.ok) return cache.put('./index.html', res);
+        }, function () {});
+      });
     }).then(function () { return self.skipWaiting(); })
   );
 });
 
 self.addEventListener('activate', function (event) {
+  var hadOldCache = false;
   event.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (k) {
-        return k === CACHE_NAME ? null : caches.delete(k);
+        if (k === CACHE_NAME) return null;
+        hadOldCache = true;
+        return caches.delete(k);
       }));
     }).then(function () { return self.clients.claim(); })
+      .then(function () {
+        if (!self.clients || typeof self.clients.matchAll !== 'function') return null;
+        return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+          for (var i = 0; i < (list || []).length; i++) {
+            var c = list[i];
+            try { c.postMessage({ type: 'SW_UPDATED', version: SW_VERSION }); } catch (e1) {}
+            /* 구버전 페이지에는 SW_UPDATED 리스너가 없으므로, 업그레이드(구캐시 삭제)일 때만 강제 네비게이트(1회·루프 없음) */
+            if (hadOldCache && c && typeof c.navigate === 'function' && c.url) {
+              try {
+                var np = c.navigate(c.url);
+                if (np && typeof np.catch === 'function') np.catch(function () {});
+              } catch (e2) {}
+            }
+          }
+        });
+      })
   );
 });
 
@@ -113,7 +139,7 @@ self.addEventListener('fetch', function (event) {
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).then(function (res) {
+      fetch(req.url, { cache: 'no-store' }).then(function (res) {
         if (res && res.ok) {
           var copy = res.clone();
           caches.open(CACHE_NAME).then(function (cache) { cache.put('./index.html', copy); });
