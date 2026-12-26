@@ -267,7 +267,7 @@ h1,h2,h3,h4,p{margin:0;}
 .mic-notice.blocked{background:rgba(232,93,117,.16); border-color:rgba(232,93,117,.7); color:#ffd9e0;}
 @media (prefers-reduced-motion: reduce){ .mic-btn.listening{animation:none;} .mic-bars i{animation:none; height:14px;} .mic-dot{animation:none;} }
 /* ---- 영상통화형 AI 튜터 스테이지 ---- */
-.call-stage{margin:10px 0 10px;}
+.call-stage{position:sticky; top:0; z-index:40; margin:10px 0 10px;}
 .call-head{display:flex; flex-direction:column; gap:7px; margin:0 2px 8px;}
 .call-who{display:flex; align-items:center; gap:7px; min-width:0; flex-wrap:wrap;}
 .call-dot{width:9px; height:9px; border-radius:50%; background:#6ff0c0; box-shadow:0 0 0 4px rgba(111,240,192,.2); flex:none; animation:ccDot 1.4s ease-in-out infinite;}
@@ -344,6 +344,32 @@ h1,h2,h3,h4,p{margin:0;}
 @keyframes ccHeart{from{transform:translateX(-50%) scale(.9) rotate(-6deg)} to{transform:translateX(-50%) scale(1.18) rotate(6deg)}}
 @keyframes ccTwinkle{from{opacity:.35; transform:scale(.8) rotate(-8deg)} to{opacity:1; transform:scale(1.2) rotate(10deg)}}
 @media (prefers-reduced-motion: reduce){.call-img, .call-voice, .call-rings i, .call-badge, .call-frame, .call-dot, .cs-heart, .call-sparkle i{animation:none !important} .call-voice{opacity:.35} }
+/* ---- v5: 아바타 상단 고정 + 컴팩트 모드 + 3단계 고정 컨트롤 바 ---- */
+.call-stage.is-compact{margin:0 -16px 8px; padding:6px 16px 8px; background:rgba(26,18,32,.97); border-bottom:1px solid rgba(255,209,102,.3); box-shadow:0 10px 26px rgba(0,0,0,.5);}
+.call-stage.is-compact .call-head{gap:4px; margin-bottom:5px;}
+.call-stage.is-compact .call-name{font-size:17px;}
+.call-stage.is-compact .call-role{font-size:11.5px;}
+.call-stage.is-compact .call-pick{padding:2px;}
+.call-stage.is-compact .cpick{min-height:30px; padding:3px 5px; font-size:11.5px;}
+.call-stage.is-compact .call-frame{max-width:none; aspect-ratio:auto; height:clamp(170px,28vh,260px); border-radius:18px;}
+.call-stage.is-compact .call-img, .call-stage.is-compact .call-video{object-position:center 38%;}
+.call-stage.is-compact .call-caption{padding:14px 10px 6px;}
+.call-stage.is-compact .cc-en{font-size:clamp(14px,4.1vw,17px); line-height:1.2; -webkit-text-stroke:1.5px #fff8e1;}
+.call-stage.is-compact .cc-ko{font-size:11.5px; margin-top:3px; padding:2px 7px; line-height:1.3;}
+.call-stage.is-compact .cc-veil{font-size:11px; margin-top:2px;}
+.call-stage.is-compact .call-badge{left:7px; top:7px; padding:3px 9px; font-size:11.5px;}
+.call-stage.is-compact .cs-heart{font-size:36px; top:8%;}
+.call-stage.is-compact .call-rings{top:42%; width:42%;}
+.call-stage.is-compact .call-voice{top:44%; width:36%;}
+.call-stage.is-compact .call-retry{top:20%; gap:6px;}
+.call-stage.is-compact + .call-cta, .call-stage.is-compact + .call-cta + .call-epnote{display:none;}
+.call-bar{display:none; grid-template-columns:auto 1fr auto; gap:5px; margin-top:7px;}
+.call-stage.is-compact .call-bar{display:grid;}
+.cb-btn{min-height:50px; padding:6px 8px; border-radius:14px; font-weight:800; font-size:13.5px; display:inline-flex; align-items:center; justify-content:center; gap:4px; line-height:1.15; border:1.5px solid var(--line); background:rgba(255,255,255,.07); color:var(--cream); white-space:nowrap;}
+.cb-btn:active{transform:scale(.97);}
+.cb-mic{background:linear-gradient(135deg,#e85d75 0%,#f07f6d 48%,#ffd166 100%); border-color:rgba(255,209,102,.72); color:#fff; font-size:14.5px; text-shadow:0 1px 2px rgba(90,20,35,.35); box-shadow:0 4px 16px rgba(232,93,117,.35);}
+.cb-mic.listening{background:linear-gradient(135deg,#c73f5c,#e85d75); border-color:var(--gold); animation:micPulse 1.25s ease-in-out infinite;}
+@media (prefers-reduced-motion: reduce){.cb-mic.listening{animation:none;}}
 </style>
 </head>
 <body>
@@ -868,8 +894,41 @@ function scrollToGrade(id) {
 if (!id) return;
 try {
 var el = document.querySelector('.grade-card[data-grade-card="' + id + '"]');
-if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+if (!el || typeof el.getBoundingClientRect !== 'function') return;
+var top = el.getBoundingClientRect().top + (window.pageYOffset || window.scrollY || (document.documentElement && document.documentElement.scrollTop) || 0);
+var off = 0;
+var st = document.getElementById('callStage');
+if (st && typeof st.getBoundingClientRect === 'function') {
+var r = st.getBoundingClientRect();
+if (r && r.height > 0) off = r.height + 10;
+}
+var y = Math.max(0, Math.round(top - off));
+try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch (e2) { try { window.scrollTo(0, y); } catch (e3) {} }
 } catch (e) {}
+}
+function updateStageCompact() {
+var el = document.getElementById('callStage');
+if (!el) return;
+var w = 0, y = 0;
+try { w = window.innerWidth || 0; } catch (e0) {}
+try { y = window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0; } catch (e1) {}
+var want = (w > 0 && w <= 480) || y > 10;
+try { if (want) el.classList.add('is-compact'); else el.classList.remove('is-compact'); } catch (e2) {}
+}
+function stageNext(ep, idx) {
+if (isNaN(ep) || isNaN(idx)) return;
+var turns = EPISODES[ep] && EPISODES[ep].turns;
+if (!turns || !turns.length) return;
+var ni = (idx + 1) % turns.length;
+var nid = tid(ep, ni);
+stopSpeech();
+if (state.micListening) micCancel();
+state.talkRetry = null;
+state.stageFocus = nid;
+state.focusGrade = nid;
+state.stagePass = null;
+render();
+scrollToGrade(nid);
 }
 function normWords(s) {
 var t = String(s == null ? '' : s).toLowerCase().replace(/['’‘`]/g, '').replace(/[^a-z0-9]+/g, ' ');
@@ -2240,10 +2299,23 @@ var retry = (state.talkRetry && state.talkRetry.ep === epNow) ? ('<div class="ca
 '<button type="button" class="call-retry-sub" data-act="audio-fallback" data-ep="' + state.talkRetry.ep + '" data-idx="' + state.talkRetry.idx + '">영상 없이 소리만 듣기</button>' +
 '</div>') : '';
 var ctaLabel = (st === 'speaking') ? (koOn ? '⏹ 한글 재생 중...' : (vidTurn ? '⏹ 영상 정지' : '⏹ 정지')) : (vidTurn ? ('▶ 🎬 ' + (info.idx + 1) + '번 대사 영상 재생') : ('▶ ' + (info.idx + 1) + '번 대사 듣기'));
+var barIdx = info.idx;
+if (st === 'pass' && state.focusGrade) {
+var bp = String(state.focusGrade).split('-');
+if (parseInt(bp[0], 10) === epNow && !isNaN(parseInt(bp[1], 10))) barIdx = parseInt(bp[1], 10);
+}
+var barId = tid(epNow, barIdx);
+var barOn = !!(state.playing && state.playing.tid === barId);
+var barMic = state.micListening === barId;
+var barHTML = '<div class="call-bar" id="callBar" role="group" aria-label="빠른 대화 3단계">' +
+'<button type="button" class="cb-btn cb-play" data-act="stage-play" data-ep="' + epNow + '" data-idx="' + barIdx + '">' + (barOn ? '⏹ 정지' : '▶ 듣기') + '</button>' +
+'<button type="button" class="cb-btn cb-mic' + (barMic ? ' listening' : '') + '" data-act="stage-mic" data-ep="' + epNow + '" data-idx="' + barIdx + '" aria-pressed="' + barMic + '">' + (barMic ? '🔴 듣는 중…' : '🎙️ 눌러서 말하기') + '</button>' +
+'<button type="button" class="cb-btn cb-next" data-act="stage-next" data-ep="' + epNow + '" data-idx="' + info.idx + '">다음 대사 ▶</button>' +
+'</div>';
 return '' +
 '<section class="call-stage" id="callStage" data-state="' + st + '" data-sex="' + sex + '" data-video="0" aria-label="AI 튜터 영상통화">' +
 '<div class="call-head">' +
-'<div class="call-who"><span class="call-dot" aria-hidden="true"></span><b class="call-name">' + esc(name) + '</b><span class="call-role">' + role + ' · AI</span><span class="call-chip" id="callChip">v4 · 영상 ON</span></div>' +
+'<div class="call-who"><span class="call-dot" aria-hidden="true"></span><b class="call-name">' + esc(name) + '</b><span class="call-role">' + role + ' · AI</span><span class="call-chip" id="callChip">v5 · 영상 고정</span></div>' +
 '<div class="call-pick" role="group" aria-label="튜터 선택">' +
 '<button type="button" class="cpick" data-act="tutor-sex" data-sex="f" aria-pressed="' + (state.tutorSex === 'f') + '">👩 여자 튜터</button>' +
 '<button type="button" class="cpick" data-act="tutor-sex" data-sex="m" aria-pressed="' + (state.tutorSex === 'm') + '">👨 남자 튜터</button>' +
@@ -2265,6 +2337,7 @@ return '' +
 '</div>' +
 retry +
 '</div>' +
+barHTML +
 '</section>' +
 '<div class="call-cta">' +
 '<button type="button" class="btn btn-gold call-play-btn" data-act="stage-play" data-ep="' + epNow + '" data-idx="' + info.idx + '">' + ctaLabel + '</button>' +
@@ -2486,6 +2559,7 @@ if (state.toast) html += '<div class="toast" id="toast" role="status" aria-live=
 root.innerHTML = '<div class="app">' + html + '</div>';
 if (state.playing && state.playing.wordIdx >= 0) setActiveWord(state.playing.tid, state.playing.wordIdx);
 if (state.playing && state.playing.phase === 'ko' && state.playing.koWordIdx >= 0) setActiveKoWord(state.playing.tid, state.playing.koWordIdx);
+updateStageCompact();
 syncStageVideo();
 }
 function resetEditing() {
@@ -2742,6 +2816,16 @@ if (id === null) return;
 startMic(ep, idx);
 return;
 }
+case 'stage-mic': {
+if (id === null) return;
+startMic(ep, idx);
+return;
+}
+case 'stage-next': {
+if (id === null) return;
+stageNext(ep, idx);
+return;
+}
 case 'edit-open': {
 if (id === null) return;
 t = getTurn(ep, idx);
@@ -2864,13 +2948,15 @@ loadState();
 document.addEventListener('click', onClick);
 document.addEventListener('input', onInput);
 document.addEventListener('keydown', onKey);
+try { document.addEventListener('scroll', updateStageCompact, true); } catch (eSc) {}
+try { if (typeof window.addEventListener === 'function') window.addEventListener('resize', updateStageCompact); } catch (eRs) {}
 render();
 registerSW();
 }
 function registerSW() {
 try {
 if (typeof navigator !== 'undefined' && navigator.serviceWorker && typeof navigator.serviceWorker.register === 'function' && typeof window !== 'undefined') {
-var RELOAD_KEY = 'love_en_sw_reload_v4';
+var RELOAD_KEY = 'love_en_sw_reload_v5';
 var hadCtrl = !!navigator.serviceWorker.controller;
 if (typeof navigator.serviceWorker.addEventListener === 'function') {
 navigator.serviceWorker.addEventListener('message', function (ev) {
@@ -2887,7 +2973,7 @@ setTimeout(function () { try { location.reload(); } catch (e1) {} }, 350);
 if (typeof window.addEventListener === 'function' && typeof location !== 'undefined' && /^https?:$/.test(location.protocol)) {
 window.addEventListener('load', function () {
 try {
-var pr = navigator.serviceWorker.register('sw.js?v=4', { updateViaCache: 'none' });
+var pr = navigator.serviceWorker.register('sw.js?v=5', { updateViaCache: 'none' });
 if (pr && typeof pr.then === 'function') {
 pr.then(function (reg) { try { if (reg && typeof reg.update === 'function') reg.update(); } catch (e2) {} }, function () {});
 }

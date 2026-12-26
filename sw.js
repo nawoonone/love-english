@@ -1,10 +1,10 @@
 /* 설레는 연애 영어 PWA — 오프라인 캐시 서비스 워커 (shell + 72 MP3 precache) */
 'use strict';
-/* v4: 구버전(v1/v2/v3) 캐시 강제 교체 + 열린 페이지 자동 새로고침(SW_UPDATED)
+/* v5: 구버전(v1~v4) 캐시 강제 교체 + 열린 페이지 자동 새로고침(SW_UPDATED) — v4와 동일한 교체 로직
    - navigate 요청은 HTTP 캐시까지 무시(cache: 'no-store')하고 항상 네트워크에서 최신 index.html을 받아 캐시 갱신
    - MP4(assets/video/*.mp4)는 프리캐시하지 않고 런타임 캐시(200 응답) / Range 스트리밍(206) 그대로 통과 */
-var CACHE_NAME = 'love-english-pwa-v4';
-var SW_VERSION = 'v4';
+var CACHE_NAME = 'love-english-pwa-v5';
+var SW_VERSION = 'v5';
 var PRECACHE = [
   './',
   './index.html',
